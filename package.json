@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@pngdeity/opencode-context-tools",
+  "version": "0.1.0",
+  "description": "OpenCode V2 plugin providing agent-callable context window inspection (context_report), compaction (context_compact), and rubric-gated compaction reminders",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts",
+    "./occupancy-metric": "./src/occupancy-metric.ts"
+  },
+  "files": [
+    "index.ts",
+    "src/",
+    "!**/*.test.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "context",
+    "compaction",
+    "occupancy"
+  ],
+  "author": "Nathan Somers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pngdeity/opencode-context-tools.git"
+  }
+}

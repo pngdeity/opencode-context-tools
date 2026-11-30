@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import contextTools, {
-  eventMessages,
-  injectReminder,
-  parseConfig,
-} from "../src/index";
+import contextTools, { eventMessages, injectReminder, parseConfig } from "../src/index";
 
 describe("parseConfig", () => {
   test("parses JSONC compactFloor", () => {
@@ -69,10 +65,25 @@ describe("setup gate", () => {
     const added: string[] = [];
     await contextTools.setup({
       tool: {
-        transform: (fn: any) =>
-          fn({ namespace: () => {}, add: (s: any) => added.push(s.name) }),
+        transform: (fn: any) => fn({ namespace: () => {}, add: (s: any) => added.push(s.name) }),
       },
     });
     expect(added.sort()).toEqual(["context_compact", "context_report"]);
+  });
+
+  test("every registered tool invokes without a ReferenceError", async () => {
+    delete process.env.CONTEXT_TOOLS_DISABLE;
+    const added: any[] = [];
+    await contextTools.setup({
+      tool: {
+        transform: (fn: any) => fn({ namespace: () => {}, add: (s: any) => added.push(s) }),
+      },
+      session: { context: async () => [] },
+    });
+
+    for (const tool of added) {
+      const result = await tool.execute({}, { sessionID: "ses_unused" });
+      expect(String(result?.content)).not.toContain("is not defined");
+    }
   });
 });

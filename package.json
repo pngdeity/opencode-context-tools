@@ -2,13 +2,17 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@pngdeity/opencode-context-tools",
   "version": "0.1.0",
-  "description": "OpenCode V2 plugin providing agent-callable context window inspection (context_report), compaction (context_compact), and rubric-gated compaction reminders",
+  "description": "OpenCode V2 plugin providing agent-callable context window inspection (context_report), compaction (context_compact), rubric-gated compaction reminders, and the context-occupancy TUI components",
   "type": "module",
   "main": "./index.ts",
   "exports": {
     ".": "./index.ts",
     "./server": "./index.ts",
-    "./occupancy-metric": "./src/occupancy-metric.ts"
+    "./occupancy-metric": "./src/occupancy-metric.ts",
+    "./tui": "./src/tui.tsx",
+    "./occupancy-view": "./src/occupancy-view.ts",
+    "./occupancy-theme": "./src/occupancy-theme.ts",
+    "./occupancy-read": "./src/occupancy-read.ts"
   },
   "files": [
     "index.ts",
@@ -32,5 +36,13 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pngdeity/opencode-context-tools.git"
+  },
+  "peerDependencies": {
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "solid-js": {
+      "optional": true
+    }
   }
 }

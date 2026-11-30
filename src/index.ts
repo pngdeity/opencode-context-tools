@@ -8,8 +8,6 @@
 // Env: CONTEXT_TOOLS_DISABLE=1 suppresses both tools and the push hook.
 
 import {
-  readOccupancy,
-  lastUsage,
   lastCompaction,
   compactDecision,
   refusalText,

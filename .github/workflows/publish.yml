@@ -41,4 +41,4 @@ jobs:
       # Fails if the tarball would omit an entrypoint. A stale tag once shipped
       # a pack without tui.tsx because nothing looked at the file list.
       - run: bun pm pack --dry-run
-      - run: npm publish --provenance --access public
+      - run: npm publish --access public

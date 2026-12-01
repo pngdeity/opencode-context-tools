@@ -1,0 +1,22 @@
+name: Node
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      # `bunx biome` rather than `npx biome`: this repository needs no Node
+      # toolchain of its own, and adding one only to fetch the linter pins a
+      # second runtime whose version then has to be maintained.
+      - run: bunx biome check .
+      - run: bun test
+      # A tarball that omits an entrypoint breaks every consumer at once, and
+      # nothing else in this repository looks at the packed file list.
+      - run: bun pm pack --dry-run

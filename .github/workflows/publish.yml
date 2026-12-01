@@ -1,0 +1,44 @@
+name: Publish
+# Dispatched by hand from main, never from a pushed tag. The repository's
+# `release-gating` ruleset blocks tag creation outright, so a tag-push trigger
+# can only be reached by granting a bypass actor — and a bypass is exactly the
+# hole the ruleset exists to close. A Release trigger is not an alternative: the
+# ruleset applies to tags however they are created.
+on:
+  workflow_dispatch:
+# Trusted publishing: no NPM_TOKEN. The npm trusted publisher record for this
+# package must name this workflow file, the `npm-publish` environment, and the
+# main branch. The environment restricts deployments to main and requires a
+# reviewer, which is what stops another ref from running a modified copy of this
+# workflow against npm.
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    steps:
+      # Deliberately no `ref:` override. Provenance is minted from the OIDC
+      # claims for this run's sha; building anything other than that sha would
+      # attest a commit the tarball was not built from.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          # Caching is never appropriate in a release build.
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      # The release build is the only build whose output nobody inspects before
+      # it is public, so it repeats the checks rather than trusting that the
+      # last push to main was green.
+      - run: bunx biome check .
+      - run: bun test
+      # Fails if the tarball would omit an entrypoint. A stale tag once shipped
+      # a pack without tui.tsx because nothing looked at the file list.
+      - run: bun pm pack --dry-run
+      - run: npm publish --provenance --access public

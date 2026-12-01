@@ -1,8 +1,28 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@pngdeity/opencode-context-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OpenCode V2 plugin providing agent-callable context window inspection (context_report), compaction (context_compact), rubric-gated compaction reminders, and the context-occupancy TUI components",
+  "keywords": [
+    "compaction",
+    "context",
+    "occupancy",
+    "opencode",
+    "opencode-plugin"
+  ],
+  "license": "MIT",
+  "author": "Nathan Somers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pngdeity/opencode-context-tools.git"
+  },
+  "files": [
+    "index.ts",
+    "src/",
+    "!**/*.test.ts",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
   "main": "./index.ts",
   "exports": {
@@ -14,28 +34,12 @@
     "./occupancy-theme": "./src/occupancy-theme.ts",
     "./occupancy-read": "./src/occupancy-read.ts"
   },
-  "files": [
-    "index.ts",
-    "src/",
-    "!**/*.test.ts",
-    "README.md",
-    "LICENSE"
-  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "test": "bun test"
-  },
-  "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "context",
-    "compaction",
-    "occupancy"
-  ],
-  "author": "Nathan Somers",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/pngdeity/opencode-context-tools.git"
   },
   "peerDependencies": {
     "solid-js": ">=1.9.0"

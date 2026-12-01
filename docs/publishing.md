@@ -1,7 +1,8 @@
 # Publishing these packages
 
 Written after a release run failed in a way the workflow made look like a
-repository problem. Read this before changing any `publish.yml`.
+repository problem. Read this before changing any `publish.yml`. Everything
+below was checked against npm's own documentation, not inferred.
 
 ## The trigger is `workflow_dispatch`, not a tag
 
@@ -13,32 +14,75 @@ applies to tags however they are created.
 
 So a release is a dispatched run of `publish.yml` from `main`. The
 `npm-publish` environment pins the run to `main` and requires a reviewer. The
-reviewer step is mostly about a stolen or automated token: an attacker holding
-a credential that can dispatch a workflow still cannot approve the deployment.
+reviewer step is mostly about a stolen or automated token: an attacker holding a
+credential that can dispatch a workflow still cannot approve the deployment.
 
-## First publish of a new package name
+## Versions must stay ahead of npm, not ahead of the tag
 
-Trusted publishing cannot be configured before the package exists, and npm
-rejects the OIDC exchange for an unknown package with `404 Not Found - PUT
-https://registry.npmjs.org/<pkg>`, which reads like a permissions problem and is
-not. The bootstrap is:
+npm rejects a version that has already been published. `opencode-rtk`'s `latest`
+is 0.1.0 and `opencode-context-tools` has never been published, so the versions
+on `main` (0.1.1 each) are both publishable today. Bump `package.json` **past
+the published version** before dispatching; a version equal to or below the
+published one will fail and the run will say so.
 
-1. `npm login` locally, publish once **without** `--provenance`, then
-   `npm logout`.
-2. On npmjs.com, add the trusted publisher: repository `opencode-<name>`,
-   workflow filename `publish.yml`, environment `npm-publish`.
-3. Turn on "Require two-factor authentication and disallow tokens".
+## The first publish of a new package name
 
-From then on the unchanged workflow publishes with an attestation. Provenance
-does not fall back: if the attestation cannot be generated the whole publish
-aborts.
+Trusted publishing needs the package to exist: the npm site can only attach a
+trusted publisher to a package that already exists, and `npm trust` requires it
+too. npm rejects the OIDC exchange for an unknown package with `404 Not Found -
+PUT https://registry.npmjs.org/<pkg>`, which reads like a permissions problem
+and is not. The bootstrap:
+
+1. `npm login --auth-type=web`, then publish once **without** `--provenance`
+   (provenance outside CI is not supported and aborts the publish).
+2. Attach the trusted publisher — either on npmjs.com under the package's
+   Settings → Trusted Publisher, or with `npm trust github`, which needs npm
+   ≥ 11.15.0, account 2FA, and interactive 2FA. Fields: repository
+   `pngdeity/opencode-<name>`, workflow filename `publish.yml` (filename only,
+   with extension), environment `npm-publish`, and **Allow npm publish** —
+   the permission checkboxes are required, and a configuration created today
+   defaults to allowing only `npm stage publish`, which this workflow does not
+   use.
+3. `npm logout`.
+
+Two traps in that step. A new trusted publisher must complete its first
+successful publish within **2 days** or it expires and must be recreated. And
+npm does not validate the configuration when saving it, so a wrong field only
+surfaces when the publish fails.
+
+## After that, the workflow needs no flag
+
+Publishing through a trusted publisher from GitHub Actions generates provenance
+automatically. `--provenance` in the workflow is therefore redundant but
+harmless; `publishConfig.provenance: true` is what turns provenance **off** if it
+is ever set to `false`. The automatic attestation is skipped unless all three
+hold: trusted publishing, a public repository, and a public package.
+
+The workflow's `id-token: write` is the requirement that matters, and the
+`repository.url` in `package.json` must match the GitHub repository exactly or
+the publish is refused.
+
+## Locking publishing down
+
+On npmjs.com under the package's Settings → Publishing access, choose "Require
+two-factor authentication and disallow tokens" once the trusted publisher is
+confirmed working. Note what that does to a local publish: it requires an
+interactive 2FA prompt and forbids granular access tokens, so a machine publish
+becomes impossible rather than merely awkward. Order matters — verify the OIDC
+publish first, then restrict, then `npm logout`.
+
+npm's recommended maximum is stage-only publishing (trusted publisher limited to
+`npm stage publish`, released with `npm stage approve`). That is stricter than
+what is configured here and would require redesigning the workflow around the
+staged flow; the current setup allows direct `npm publish`.
 
 ## A successful publish run does not prove a version was published
 
-`opencode-codeintel` has a tag `v0.1.2` whose publish run concluded `success`
-while no 0.1.2 exists on npm. Mistype a version, or tag a commit whose
-`package.json` repeats a published version, and the run can do nothing
-interesting and still exit zero. Verify against the registry, not the run list:
+A tag whose publish run concluded `success` while npm never received the version
+is not hypothetical: `opencode-codeintel`'s `v0.1.2` is exactly that. Mistype a
+version, or tag a commit whose `package.json` repeats a published version, and
+the run can do nothing interesting and still exit zero. Verify against the
+registry, not the run list:
 
 ```bash
 curl -fsSL https://registry.npmjs.org/@pngdeity/<pkg> \
@@ -51,7 +95,7 @@ The attestation is the authority on what a version contains. Its
 
 ```bash
 curl -fsSL "https://registry.npmjs.org/-/npm/v1/attestations/@pngdeity%2f<pkg>@<version>" \
-  | python3 -c 'import json,sys,base64; a=json.load(sys.stdin)["attestations"]; print([x["predicateType"] for x in a])'
+  | python3 -c 'import json,sys; a=json.load(sys.stdin)["attestations"]; print([x["predicateType"] for x in a])'
 ```
 
 `dist.signatures` is not provenance. It is npm's own registry signature and

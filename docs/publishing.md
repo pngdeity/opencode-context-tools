@@ -2,7 +2,8 @@
 
 Written after a release run failed in a way the workflow made look like a
 repository problem. Read this before changing any `publish.yml`. Everything
-below was checked against npm's own documentation, not inferred.
+below was checked against npm's own documentation and against runs that actually
+published, not inferred.
 
 ## The trigger is `workflow_dispatch`, not a tag
 
@@ -19,11 +20,12 @@ credential that can dispatch a workflow still cannot approve the deployment.
 
 ## Versions must stay ahead of npm, not ahead of the tag
 
-npm rejects a version that has already been published. `opencode-rtk`'s `latest`
-is 0.1.0 and `opencode-context-tools` has never been published, so the versions
-on `main` (0.1.1 each) are both publishable today. Bump `package.json` **past
-the published version** before dispatching; a version equal to or below the
-published one will fail and the run will say so.
+npm rejects a version that has already been published, and the first CI release
+of each package failed for exactly that reason: the field publish that
+bootstrapped the registry entry had already consumed the version named on
+`main`. Bump `package.json` **past the published version** before dispatching.
+A version equal to or below a published one fails with
+`cannot publish over the previously published versions`.
 
 ## The first publish of a new package name
 
@@ -39,8 +41,8 @@ and is not. The bootstrap:
    Settings → Trusted Publisher, or with `npm trust github`, which needs npm
    ≥ 11.15.0, account 2FA, and interactive 2FA. Fields: repository
    `pngdeity/opencode-<name>`, workflow filename `publish.yml` (filename only,
-   with extension), environment `npm-publish`, and **Allow npm publish** —
-   the permission checkboxes are required, and a configuration created today
+   with extension), environment `npm-publish`, and **Allow npm publish** — the
+   permission checkboxes are required, and a configuration created today
    defaults to allowing only `npm stage publish`, which this workflow does not
    use.
 3. `npm logout`.
@@ -50,13 +52,21 @@ successful publish within **2 days** or it expires and must be recreated. And
 npm does not validate the configuration when saving it, so a wrong field only
 surfaces when the publish fails.
 
-## After that, the workflow needs no flag
+Deleting a package does not free its versions: after deleting a package the
+same name and version cannot be republished for 24 hours.
+
+## The workflow needs no provenance flag
 
 Publishing through a trusted publisher from GitHub Actions generates provenance
-automatically. `--provenance` in the workflow is therefore redundant but
-harmless; `publishConfig.provenance: true` is what turns provenance **off** if it
-is ever set to `false`. The automatic attestation is skipped unless all three
-hold: trusted publishing, a public repository, and a public package.
+automatically, and the released versions carry both
+`github.com/npm/attestation/.../publish/v0.1` and `slsa.dev/provenance/v1`
+attestations that name the commit and `.github/workflows/publish.yml` on
+`refs/heads/main`. `--provenance` was redundant and has been removed;
+`publishConfig.provenance: true` is worse than redundant — it makes a local
+publish abort, because there is no CI provider to attest to.
+
+Attestation is skipped unless all three hold: trusted publishing, a public
+repository, and a public package.
 
 The workflow's `id-token: write` is the requirement that matters, and the
 `repository.url` in `package.json` must match the GitHub repository exactly or
@@ -88,6 +98,9 @@ registry, not the run list:
 curl -fsSL https://registry.npmjs.org/@pngdeity/<pkg> \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print(list(d["versions"]), d["dist-tags"])'
 ```
+
+The packument can lag a successful publish by a minute or two. That is
+propagation, not failure — fetch the exact version URL to check.
 
 The attestation is the authority on what a version contains. Its
 `resolvedDependencies[0].digest.gitCommit` names the exact commit and its

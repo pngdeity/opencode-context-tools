@@ -86,4 +86,54 @@ describe("setup gate", () => {
       expect(String(result?.content)).not.toContain("is not defined");
     }
   });
+
+  test("every registered tool survives a real context path", async () => {
+    delete process.env.CONTEXT_TOOLS_DISABLE;
+    const added: any[] = [];
+    const messages = [
+      { type: "user", content: "hello" },
+      { type: "assistant", content: "hi", tokens: { input: 900, cached: 0 }, model: {} },
+    ];
+    let compacts = 0;
+    await contextTools.setup({
+      tool: {
+        transform: (fn: any) => fn({ namespace: () => {}, add: (s: any) => added.push(s) }),
+      },
+      session: {
+        context: async () => messages,
+        compact: async () => {
+          compacts += 1;
+          return {};
+        },
+      },
+      model: { list: async () => [] },
+    } as any);
+
+    for (const tool of added) {
+      const result = await tool.execute({}, { sessionID: "ses_unused" });
+      expect(String(result?.content)).not.toContain("is not defined");
+      expect(String(result?.content)).not.toContain("failed");
+    }
+    expect(compacts).toBeLessThanOrEqual(1);
+  });
+
+  test("every registered tool survives a context with no compact or model", async () => {
+    delete process.env.CONTEXT_TOOLS_DISABLE;
+    const added: any[] = [];
+    const messages = [
+      { type: "user", content: "hello" },
+      { type: "assistant", content: "hi", tokens: { input: 900, cached: 0 }, model: {} },
+    ];
+    await contextTools.setup({
+      tool: {
+        transform: (fn: any) => fn({ namespace: () => {}, add: (s: any) => added.push(s) }),
+      },
+      session: { context: async () => messages },
+    } as any);
+
+    for (const tool of added) {
+      const result = await tool.execute({}, { sessionID: "ses_unused" });
+      expect(String(result?.content)).not.toContain("is not defined");
+    }
+  });
 });

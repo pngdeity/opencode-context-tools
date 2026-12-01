@@ -77,7 +77,12 @@ The suite exercises pure helpers, and for a long time nothing invoked the
 registered tools at all. A commit that deleted two imports while leaving their
 call sites shipped to users as a `ReferenceError` on every `context_report` call,
 and the suite stayed green. There is now a regression test that executes every
-registered tool — keep it, and add to it when you add a tool or an import.
+registered tool — keep it, and add to it when you add a tool or an import. The
+first version of that test passed an empty message list and a stub context, so
+it exercised only the early-return arms; the real failure was in the report and
+compact paths. The suite therefore also drives both tools with messages that
+carry token usage and with a context that has no `compact` or `model`, which is
+the shape the server actually hands over.
 
 Rules of thumb:
 

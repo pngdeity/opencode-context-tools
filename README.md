@@ -67,3 +67,10 @@ Installing from a registry with `opencode plugin add <package>` or a `plugins`
 array entry is the same model with the registry in place: the loaded copy is
 immutable, application is an explicit version bump, and a new version needs a
 restart.
+
+## Releasing
+
+Releases are dispatched from `main`, not tagged by hand, and the first publish
+of a new package name cannot use trusted publishing at all. Both traps, and how
+to tell what a published version actually contains, are in
+[`docs/publishing.md`](docs/publishing.md).

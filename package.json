@@ -35,8 +35,7 @@
     "./occupancy-read": "./src/occupancy-read.ts"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "test": "bun test"
